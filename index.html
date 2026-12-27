@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111827"><meta name="description" content="Бравл Старс Аим Тренировка — тренируй меткость!">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Бравл Старс Аим Тренировка</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#111827,#312e81);color:#fff;font-family:system-ui,Arial;min-height:100vh;display:flex;justify-content:center;padding:18px}main{width:min(760px,100%)}h1{text-align:center;font-size:clamp(24px,6vw,38px);margin:10px 0 6px}.sub{text-align:center;color:#c7d2fe;margin:0 0 18px}.panel{background:#ffffff14;border:1px solid #ffffff25;border-radius:18px;padding:14px;margin-bottom:12px}.stats{display:flex;justify-content:space-around;text-align:center;gap:8px}.stats b{display:block;font-size:25px}.stats span{font-size:12px;color:#c7d2fe}.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}button,select{border:0;border-radius:12px;padding:12px 16px;font-weight:700;font-size:15px}button{background:#facc15;color:#171717}button.secondary{background:#6366f1;color:white}select{background:#fff;color:#111}.arena{height:min(58vh,460px);min-height:300px;position:relative;overflow:hidden;border-radius:18px;background:radial-gradient(circle at 50% 50%,#334155,#0f172a);border:2px solid #818cf8;touch-action:manipulation}.target{position:absolute;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7ad 0 10%,#fb923c 12% 38%,#dc2626 40% 70%,#7f1d1d 72%);border:3px solid white;box-shadow:0 0 18px #fb923c;transform:translate(-50%,-50%);cursor:pointer}.hint{text-align:center;color:#c7d2fe;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body><main>
+<h1>🎯 Бравл Старс Аим Тренировка</h1><p class="sub">Тренируй меткость и улучшай результат!</p>
+<section class="panel stats"><div><b id="score">0</b><span>СЧЁТ</span></div><div><b id="time">30</b><span>СЕКУНД</span></div><div><b id="best">0</b><span>РЕКОРД</span></div></section>
+<section class="panel controls"><select id="mode"><option value="static">Неподвижные цели</option><option value="moving">Движущиеся цели</option></select><button id="start">Начать игру</button><button class="secondary" id="reset">Сбросить</button></section>
+<div class="arena" id="arena" aria-label="Игровое поле"><div id="target" class="target" hidden></div></div>
+<p class="hint" id="message">Нажми «Начать игру», затем попадай по мишени.</p>
+</main>
+<script>
+const arena=document.getElementById('arena'),target=document.getElementById('target'),scoreEl=document.getElementById('score'),timeEl=document.getElementById('time'),bestEl=document.getElementById('best'),msg=document.getElementById('message'),mode=document.getElementById('mode');
+let score=0,time=30,playing=false,timer=null,x=50,y=50,dx=0.55,dy=0.42,raf=null;
+let best=Number(localStorage.getItem('brawlAimBest')||0);bestEl.textContent=best;
+function place(){const r=arena.getBoundingClientRect();x=8+Math.random()*84;y=10+Math.random()*80;target.style.left=x+'%';target.style.top=y+'%'}
+function stop(){playing=false;clearInterval(timer);cancelAnimationFrame(raf);target.hidden=true;msg.textContent='Раунд окончен! Твой счёт: '+score+'. Нажми «Начать игру», чтобы повторить.'}
+function move(){if(!playing||mode.value!=='moving')return;x+=dx;y+=dy;if(x<7||x>93)dx*=-1;if(y<8||y>92)dy*=-1;target.style.left=x+'%';target.style.top=y+'%';raf=requestAnimationFrame(move)}
+document.getElementById('start').onclick=()=>{if(playing)return;score=0;time=30;scoreEl.textContent=score;timeEl.textContent=time;playing=true;target.hidden=false;place();msg.textContent='Попадай по мишени!';if(mode.value==='moving')move();timer=setInterval(()=>{time--;timeEl.textContent=time;if(time<=0){if(score>best){best=score;localStorage.setItem('brawlAimBest',best);bestEl.textContent=best}stop()}},1000)};
+target.onclick=()=>{if(!playing)return;score++;scoreEl.textContent=score;place()};
+document.getElementById('reset').onclick=()=>{stop();score=0;time=30;scoreEl.textContent=0;timeEl.textContent=30;msg.textContent='Счёт сброшен. Нажми «Начать игру». '};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
