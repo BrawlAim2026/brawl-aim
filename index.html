@@ -48,29 +48,41 @@ const platform=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.2,.25,32),new TH
 const fighter=new THREE.Group();fighter.position.set(-5.7,.18,2.5);scene.add(fighter);
 function mat(color,rough=.65){return new THREE.MeshStandardMaterial({color,roughness:rough})}
 function part(parent,geo,material,pos){const m=new THREE.Mesh(geo,material);m.position.set(...pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function buildFighter(hero){fighter.clear();const body=mat(hero.color),accent=mat(hero.accent),dark=mat(0x20243a),skin=mat(0xffc99b);
-part(fighter,new THREE.CapsuleGeometry(.42,.62,5,10),body,[0,.85,0]);
-part(fighter,new THREE.SphereGeometry(.42,20,16),skin,[0,1.72,0]);
-part(fighter,new THREE.SphereGeometry(.085,12,10),dark,[-.15,1.78,.36]);part(fighter,new THREE.SphereGeometry(.085,12,10),dark,[.15,1.78,.36]);
-part(fighter,new THREE.BoxGeometry(.25,.08,.08),dark,[0,1.56,.38]);
-if(hero.kind==='hat'||hero.kind==='cap'){part(fighter,new THREE.CylinderGeometry(.38,.38,.13,16),accent,[0,2.1,0]);part(fighter,new THREE.SphereGeometry(.25,16,12),accent,[0,2.18,0])}
-if(hero.kind==='hair'){for(let i=-1;i<=1;i++)part(fighter,new THREE.SphereGeometry(.17,12,10),accent,[i*.22,2.05,-.08])}
-if(hero.kind==='spike'){for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const s=part(fighter,new THREE.ConeGeometry(.1,.35,8),accent,[Math.cos(a)*.36,1.78,Math.sin(a)*.36]);s.rotation.z=Math.cos(a)*.8;s.rotation.x=Math.sin(a)*.8}}
-if(hero.kind==='hood'||hero.kind==='bear'){part(fighter,new THREE.SphereGeometry(.5,16,12,0,Math.PI*2,0,Math.PI/2),accent,[0,1.82,-.02])}
-if(hero.kind==='bird'){part(fighter,new THREE.ConeGeometry(.18,.42,8),accent,[0,1.65,.48]);}
-if(hero.kind==='strong'){part(fighter,new THREE.SphereGeometry(.2,12,10),accent,[-.48,1.05,0]);part(fighter,new THREE.SphereGeometry(.2,12,10),accent,[.48,1.05,0])}
+function createBrawler(hero,parent){
+const body=mat(hero.color),accent=mat(hero.accent),dark=mat(0x20243a),skin=mat(0xffc99b);
+part(parent,new THREE.CapsuleGeometry(.42,.62,5,10),body,[0,.85,0]);
+part(parent,new THREE.SphereGeometry(.42,20,16),skin,[0,1.72,0]);
+part(parent,new THREE.SphereGeometry(.085,12,10),dark,[-.15,1.78,.36]);part(parent,new THREE.SphereGeometry(.085,12,10),dark,[.15,1.78,.36]);
+part(parent,new THREE.BoxGeometry(.25,.08,.08),dark,[0,1.56,.38]);
+if(hero.kind==='hat'||hero.kind==='cap'){part(parent,new THREE.CylinderGeometry(.38,.38,.13,16),accent,[0,2.1,0]);part(parent,new THREE.SphereGeometry(.25,16,12),accent,[0,2.18,0])}
+if(hero.kind==='hair'){for(let i=-1;i<=1;i++)part(parent,new THREE.SphereGeometry(.17,12,10),accent,[i*.22,2.05,-.08])}
+if(hero.kind==='spike'){for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const s=part(parent,new THREE.ConeGeometry(.1,.35,8),accent,[Math.cos(a)*.36,1.78,Math.sin(a)*.36]);s.rotation.z=Math.cos(a)*.8;s.rotation.x=Math.sin(a)*.8}}
+if(hero.kind==='hood'||hero.kind==='bear'){part(parent,new THREE.SphereGeometry(.5,16,12,0,Math.PI*2,0,Math.PI/2),accent,[0,1.82,-.02])}
+if(hero.kind==='bird'){part(parent,new THREE.ConeGeometry(.18,.42,8),accent,[0,1.65,.48])}
+if(hero.kind==='strong'){part(parent,new THREE.SphereGeometry(.2,12,10),accent,[-.48,1.05,0]);part(parent,new THREE.SphereGeometry(.2,12,10),accent,[.48,1.05,0])}
 }
+function buildFighter(hero){fighter.clear();createBrawler(hero,fighter)}
 function drawHeroes(){const root=document.getElementById('heroes');root.innerHTML='';heroes.forEach((h,i)=>{const b=document.createElement('button');b.className='hero'+(i===selected?' active':'');b.innerHTML='<span class="face">'+h.face+'</span><small>'+h.name+'</small>';b.onclick=()=>{selected=i;drawHeroes();document.getElementById('heroName').textContent=h.name;buildFighter(h)};root.appendChild(b)})}
 drawHeroes();buildFighter(heroes[0]);
-const targetGeo=new THREE.SphereGeometry(.42,24,18),targetMat=new THREE.MeshStandardMaterial({color:0xff633e,emissive:0x681500,roughness:.35});
 const ringGeo=new THREE.TorusGeometry(.48,.07,8,28);
-function spawnTarget(){const g=new THREE.Group();const orb=new THREE.Mesh(targetGeo,targetMat.clone());orb.castShadow=true;g.add(orb);const ring=new THREE.Mesh(ringGeo,mat(0xffdf70));ring.rotation.x=Math.PI/2;g.add(ring);g.position.set(-3+Math.random()*7,.8,-2.5+Math.random()*5);g.userData={vx:(Math.random()-.5)*2.8,vz:(Math.random()-.5)*2.2,phase:Math.random()*6};scene.add(g);targets.push(g)}
+function makeLabel(text,color){
+const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='rgba(9,15,35,.82)';ctx.beginPath();ctx.roundRect(8,8,496,112,28);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=8;ctx.stroke();ctx.fillStyle='#ffffff';ctx.font='bold 54px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,65);const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));sprite.scale.set(2.5,.62,1);return sprite;
+}
+const playerTag=makeLabel('ТВОЙ БОЕЦ','#facc15');playerTag.position.set(0,2.65,0);fighter.add(playerTag);
+function spawnTarget(){
+const g=new THREE.Group();
+let opponentIndex;do{opponentIndex=Math.floor(Math.random()*heroes.length)}while(opponentIndex===selected);
+const opponent=heroes[opponentIndex];const character=new THREE.Group();createBrawler(opponent,character);character.scale.setScalar(.72);character.rotation.y=Math.PI;g.add(character);
+const ring=new THREE.Mesh(ringGeo,mat(0xffdf70));ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);
+const tag=makeLabel(opponent.name,'#fb7185');tag.position.set(0,2.55,0);tag.scale.set(2.1,.52,1);g.add(tag);
+g.position.set(-3+Math.random()*7,0,-2.5+Math.random()*5);g.userData={vx:(Math.random()-.5)*2.8,vz:(Math.random()-.5)*2.2,phase:Math.random()*6,hero:opponent.name};scene.add(g);targets.push(g)
+}
 function clearTargets(){targets.forEach(t=>scene.remove(t));targets=[]}
 function setTargets(){clearTargets();for(let i=0;i<4;i++)spawnTarget()}
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 renderer.domElement.addEventListener('pointerdown',e=>{if(!playing)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;while(obj.parent&&!targets.includes(obj))obj=obj.parent;if(targets.includes(obj)){score++;scoreEl.textContent=score;scene.remove(obj);targets=targets.filter(t=>t!==obj);spawnTarget()}}});
 function stop(){playing=false;clearInterval(timer);msg.textContent='Раунд окончен! Счёт: '+score+'. Нажми «Начать игру», чтобы повторить.'}
-document.getElementById('start').onclick=()=>{if(playing)return;score=0;time=30;scoreEl.textContent='0';timeEl.textContent='30';playing=true;setTargets();msg.textContent='Целься и нажимай на мишени!';timer=setInterval(()=>{time--;timeEl.textContent=time;if(time<=0){if(score>best){best=score;localStorage.setItem('brawlAim3DBest',best);bestEl.textContent=best}stop()}},1000)};
+document.getElementById('start').onclick=()=>{if(playing)return;score=0;time=30;scoreEl.textContent='0';timeEl.textContent='30';playing=true;setTargets();msg.textContent='Ты играешь за '+heroes[selected].name+'. Найди бойцов-противников и попади по ним!';timer=setInterval(()=>{time--;timeEl.textContent=time;if(time<=0){if(score>best){best=score;localStorage.setItem('brawlAim3DBest',best);bestEl.textContent=best}stop()}},1000)};
 document.getElementById('reset').onclick=()=>{stop();clearTargets();score=0;time=30;scoreEl.textContent='0';timeEl.textContent='30';msg.textContent='Сброшено. Нажми «Начать игру».'};
 function animate(){raf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;fighter.position.y=.18+Math.sin(t*2)*.035;fighter.rotation.y=Math.sin(t*.7)*.13;targets.forEach(g=>{g.rotation.y+=dt*1.3;g.position.y=.8+Math.sin(t*2+g.userData.phase)*.12;if(playing&&mode.value==='moving'){g.position.x+=g.userData.vx*dt;g.position.z+=g.userData.vz*dt;if(g.position.x<-3.7||g.position.x>4.2)g.userData.vx*=-1;if(g.position.z<-2.8||g.position.z>2.8)g.userData.vz*=-1}});renderer.render(scene,camera)}
 animate();
