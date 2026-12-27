@@ -24,6 +24,8 @@ jobs:
           git -C site fetch --depth=1 origin main
           git -C site checkout FETCH_HEAD
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
