@@ -45,7 +45,7 @@ const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-4,10,7);sun
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(18,12),new THREE.MeshStandardMaterial({color:0x26365d,roughness:.88}));floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
 const grid=new THREE.GridHelper(18,18,0x7186bd,0x3d507c);grid.position.y=-.1;scene.add(grid);
 const platform=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.2,.25,32),new THREE.MeshStandardMaterial({color:0x596b9c,metalness:.25,roughness:.55}));platform.position.set(-5.7,.03,2.5);platform.castShadow=true;scene.add(platform);
-const fighter=new THREE.Group();fighter.position.set(-5.7,.18,2.5);scene.add(fighter);
+const fighter=new THREE.Group();let playerTag=null;fighter.position.set(-5.7,.18,2.5);scene.add(fighter);
 function mat(color,rough=.65){return new THREE.MeshStandardMaterial({color,roughness:rough})}
 function part(parent,geo,material,pos){const m=new THREE.Mesh(geo,material);m.position.set(...pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function createBrawler(hero,parent){
@@ -61,14 +61,14 @@ if(hero.kind==='hood'||hero.kind==='bear'){part(parent,new THREE.SphereGeometry(
 if(hero.kind==='bird'){part(parent,new THREE.ConeGeometry(.18,.42,8),accent,[0,1.65,.48])}
 if(hero.kind==='strong'){part(parent,new THREE.SphereGeometry(.2,12,10),accent,[-.48,1.05,0]);part(parent,new THREE.SphereGeometry(.2,12,10),accent,[.48,1.05,0])}
 }
-function buildFighter(hero){fighter.clear();createBrawler(hero,fighter)}
+function buildFighter(hero){fighter.clear();createBrawler(hero,fighter);if(playerTag)fighter.add(playerTag)}
 function drawHeroes(){const root=document.getElementById('heroes');root.innerHTML='';heroes.forEach((h,i)=>{const b=document.createElement('button');b.className='hero'+(i===selected?' active':'');b.innerHTML='<span class="face">'+h.face+'</span><small>'+h.name+'</small>';b.onclick=()=>{selected=i;drawHeroes();document.getElementById('heroName').textContent=h.name;buildFighter(h)};root.appendChild(b)})}
 drawHeroes();buildFighter(heroes[0]);
 const ringGeo=new THREE.TorusGeometry(.48,.07,8,28);
 function makeLabel(text,color){
 const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='rgba(9,15,35,.82)';ctx.beginPath();ctx.roundRect(8,8,496,112,28);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=8;ctx.stroke();ctx.fillStyle='#ffffff';ctx.font='bold 54px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,65);const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));sprite.scale.set(2.5,.62,1);return sprite;
 }
-const playerTag=makeLabel('ТВОЙ БОЕЦ','#facc15');playerTag.position.set(0,2.65,0);fighter.add(playerTag);
+playerTag=makeLabel('ТВОЙ БОЕЦ','#facc15');playerTag.position.set(0,2.65,0);fighter.add(playerTag);
 function spawnTarget(){
 const g=new THREE.Group();
 let opponentIndex;do{opponentIndex=Math.floor(Math.random()*heroes.length)}while(opponentIndex===selected);
