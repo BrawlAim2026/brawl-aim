@@ -1,85 +1,37 @@
-<!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#111827"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>Brawl Arena — тренировка</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#111827,#312e81);color:white;font-family:system-ui,Arial;padding:10px}main{max-width:900px;margin:auto}h1{text-align:center;font-size:clamp(21px,5vw,32px);margin:4px}.sub,.hint{text-align:center;color:#c7d2fe;font-size:13px;margin:5px}.panel{background:#ffffff16;border:1px solid #ffffff2b;border-radius:15px;padding:10px;margin:8px 0}.heroes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.hero{border:2px solid #ffffff30;border-radius:10px;background:#ffffff12;color:white;padding:5px}.hero.active{border-color:#facc15;background:#facc1530}.face{display:block;font-size:23px}.hero small{font-weight:800;font-size:10px}.stats{display:flex;justify-content:space-around;text-align:center}.stats b{font-size:21px;display:block}.stats span{font-size:11px;color:#c7d2fe}.arena{height:min(55vh,500px);min-height:300px;border:2px solid #818cf8;border-radius:15px;overflow:hidden;position:relative;touch-action:none}.arena canvas{width:100%;height:100%;display:block}.controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}button{border:0;border-radius:11px;padding:10px 15px;font-weight:800;background:#facc15;color:#171717}.secondary{background:#6366f1;color:white}.touch{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:8px}.pad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px);gap:4px}.pad button{padding:0;background:#475569;color:white;font-size:19px;touch-action:none}.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}.fire{width:84px;height:84px;border-radius:50%;background:#ef4444;color:white;border:4px solid #fecaca;font-size:15px;touch-action:none}.superbar{height:8px;background:#312e81;border-radius:20px;overflow:hidden;margin:4px 0 8px}.superbar>i{display:block;height:100%;width:0;background:#facc15}.health{height:10px;background:#422;border-radius:20px;overflow:hidden;margin:5px 0}.health>i{display:block;height:100%;width:100%;background:#4ade80}.hidden{display:none}@media(min-width:700px){.touch{max-width:430px;margin:8px auto}}
-</style></head><body><main>
-<h1>⭐ BRAWL ARENA</h1><p class="sub">Арена с ботами • выбери бойца и победи соперников!</p>
-<section class="panel"><b>Выбери бойца</b><div class="heroes" id="heroes"></div><p class="hint">Твой боец: <b id="heroName">Шелли</b></p></section>
-<section class="panel stats"><div><b id="score">0</b><span>ПОБЕДЫ</span></div><div><b id="hpText">100</b><span>ЗДОРОВЬЕ</span></div><div><b id="left">4</b><span>БОТЫ</span></div></section>
-<div class="health"><i id="hpBar"></i></div><div class="superbar"><i id="superBar"></i></div>
-<div class="controls"><button id="start">Начать бой</button><button class="secondary" id="reset">Заново</button></div>
-<div class="arena" id="arena"></div>
-<div class="touch">
- <div class="pad">
-  <button class="up" data-dir="up">▲</button><button class="left" data-dir="left">◀</button><button class="down" data-dir="down">▼</button><button class="right" data-dir="right">▶</button>
- </div>
- <div style="display:grid;gap:5px"><button class="fire" id="fire">АТАКА</button><button id="super" class="secondary" style="border:2px solid #facc15">СУПЕР 0%</button></div>
-</div>
-<p class="hint" id="message">На телефоне двигайся стрелками и нажимай «АТАКА». На компьютере — WASD и пробел.</p>
-</main>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const $=id=>document.getElementById(id),arena=$('arena');
-const heroes=[
-{name:'Шелли',face:'💜',color:0x9b5de5,accent:0xffd166,kind:'hair'},
-{name:'Кольт',face:'🤠',color:0xe63946,accent:0x4cc9f0,kind:'hat'},
-{name:'Спайк',face:'🌵',color:0x62c370,accent:0xf9c74f,kind:'spike'},
-{name:'Леон',face:'🦎',color:0x43aa8b,accent:0xf9c74f,kind:'hood'},
-{name:'Джесси',face:'🧢',color:0xf9844a,accent:0x277da1,kind:'cap'},
-{name:'Ворон',face:'🐦‍⬛',color:0x577590,accent:0x90be6d,kind:'bird'},
-{name:'Булл',face:'💪',color:0x8d5524,accent:0xadb5bd,kind:'strong'},
-{name:'Нита',face:'🐻',color:0xc44536,accent:0xf4a261,kind:'bear'}];
-let selected=0,playing=false,score=0,hp=100,superCharge=0,bots=[],shots=[],enemyShots=[],lastShot=0,keys={},held={},last=0;
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(arena.clientWidth,arena.clientHeight);renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;arena.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x18264b);
-const camera=new THREE.PerspectiveCamera(48,arena.clientWidth/arena.clientHeight,.1,100);camera.position.set(0,17,13);camera.lookAt(0,0,0);
-scene.add(new THREE.HemisphereLight(0xffffff,0x45506c,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-5,12,7);light.castShadow=true;scene.add(light);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(19,13),new THREE.MeshStandardMaterial({color:0x507c55,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
-const grid=new THREE.GridHelper(19,19,0x9acb83,0x70966c);grid.position.y=-.1;scene.add(grid);
-function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.72})}
-function part(p,g,m,pos){const o=new THREE.Mesh(g,m);o.position.set(...pos);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
-function buildCharacter(hero,parent){parent.clear();const body=mat(hero.color),accent=mat(hero.accent),skin=mat(0xffc99b),dark=mat(0x20243a);
-part(parent,new THREE.CapsuleGeometry(.38,.48,5,10),body,[0,.65,0]);part(parent,new THREE.SphereGeometry(.36,18,14),skin,[0,1.45,0]);
-part(parent,new THREE.SphereGeometry(.07,10,8),dark,[-.13,1.5,.31]);part(parent,new THREE.SphereGeometry(.07,10,8),dark,[.13,1.5,.31]);
-if(['hat','cap'].includes(hero.kind)){part(parent,new THREE.CylinderGeometry(.34,.34,.12,16),accent,[0,1.8,0]);part(parent,new THREE.SphereGeometry(.22,14,10),accent,[0,1.9,0])}
-if(hero.kind==='hair')for(let i=-1;i<=1;i++)part(parent,new THREE.SphereGeometry(.15,12,10),accent,[i*.2,1.82,-.04]);
-if(hero.kind==='spike')for(let i=0;i<7;i++){let a=i*Math.PI*2/7;let q=part(parent,new THREE.ConeGeometry(.09,.28,8),accent,[Math.cos(a)*.3,1.5,Math.sin(a)*.3]);q.rotation.z=Math.cos(a)*.8;q.rotation.x=Math.sin(a)*.8}
-if(['hood','bear'].includes(hero.kind))part(parent,new THREE.SphereGeometry(.43,16,12,0,Math.PI*2,0,Math.PI/2),accent,[0,1.52,-.02]);
-if(hero.kind==='bird')part(parent,new THREE.ConeGeometry(.16,.35,8),accent,[0,1.42,.35]);
-if(hero.kind==='strong'){part(parent,new THREE.SphereGeometry(.19,12,10),accent,[-.43,.8,0]);part(parent,new THREE.SphereGeometry(.19,12,10),accent,[.43,.8,0])}}
-const player=new THREE.Group();scene.add(player);buildCharacter(heroes[0],player);player.position.set(0,0,0);
-function drawMenu(){const root=$('heroes');root.innerHTML='';heroes.forEach((h,i)=>{let b=document.createElement('button');b.className='hero'+(i===selected?' active':'');b.innerHTML='<span class="face">'+h.face+'</span><small>'+h.name+'</small>';b.onclick=()=>{if(playing)return;selected=i;drawMenu();$('heroName').textContent=h.name;buildCharacter(h,player)};root.appendChild(b)})}drawMenu();
-function obstacle(x,z,sx,sz,color=0x9b7653){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,.8,sz),mat(color));o.position.set(x,.3,z);o.castShadow=true;o.receiveShadow=true;scene.add(o)}
-obstacle(-5,-2,1.5,1);obstacle(5,2,1.5,1);obstacle(-4,3,1,1.5);obstacle(4,-3,1,1.5);
-function makeBot(i){const h=heroes[(selected+i+1)%heroes.length],g=new THREE.Group();buildCharacter(h,g);g.position.set((i%2?1:-1)*(4+Math.random()*2),0,(i<2?-1:1)*(3+Math.random()*2));g.userData={hp:3,shot:Math.random()*1.5,phase:i};scene.add(g);bots.push(g)}
-function clearObjects(){[...bots,...shots,...enemyShots].forEach(o=>scene.remove(o));bots=[];shots=[];enemyShots=[]}
-function ball(color){return new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.25}))}
-function nearestBot(){let best=null,d=1e9;for(const b of bots){let n=b.position.distanceTo(player.position);if(n<d){d=n;best=b}}return best}
-function shootPlayer(){if(!playing||performance.now()-lastShot<360)return;let b=nearestBot();if(!b)return;lastShot=performance.now();let s=ball(0xffdf55);s.position.copy(player.position).add(new THREE.Vector3(0,1,.25));scene.add(s);let dir=new THREE.Vector3().subVectors(b.position,player.position).setY(0).normalize();shots.push({mesh:s,dir:dir,speed:10,life:1.5})}
-function shootBot(b){let s=ball(0xff5d73);s.position.copy(b.position).add(new THREE.Vector3(0,1,0));let dir=new THREE.Vector3().subVectors(player.position,b.position).setY(0).normalize();enemyShots.push({mesh:s,dir,speed:5,life:2})}
-function updateHud(){$('superBar').style.width=superCharge+'%';$('super').textContent='СУПЕР '+superCharge+'%';$('super').disabled=superCharge<100;$('score').textContent=score;$('hpText').textContent=hp;$('hpBar').style.width=hp+'%';$('hpBar').style.background=hp>55?'#4ade80':hp>25?'#facc15':'#ef4444';$('left').textContent=bots.length}
-function endGame(won){playing=false;$('message').textContent=won?'Победа! Все боты побеждены 🎉':'Бой окончен! Попробуй ещё раз.';$('start').textContent='Играть снова'}
-function start(){clearObjects();score=0;hp=100;superCharge=0;playing=true;player.position.set(0,0,0);player.rotation.set(0,0,0);for(let i=0;i<4;i++)makeBot(i);$('message').textContent='Победи всех ботов! Они будут преследовать и атаковать тебя.';$('start').textContent='Бой идёт';updateHud()}
-$('start').onclick=()=>{if(!playing)start()};$('reset').onclick=()=>{playing=false;clearObjects();score=0;hp=100;player.position.set(0,0,0);updateHud();$('message').textContent='Нажми «Начать бой».';$('start').textContent='Начать бой'};
-window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();shootPlayer()}});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelectorAll('[data-dir]').forEach(btn=>{const d=btn.dataset.dir;btn.addEventListener('pointerdown',e=>{e.preventDefault();held[d]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>held[d]=false))});
-$('fire').addEventListener('pointerdown',e=>{e.preventDefault();shootPlayer()});
-function useSuper(){if(!playing||superCharge<100)return;superCharge=0;for(const b of [...bots]){if(b.position.distanceTo(player.position)<4.5){scene.remove(b);bots=bots.filter(x=>x!==b);score++}}updateHud();if(bots.length===0&&playing)endGame(true)}$('super').onclick=useSuper;renderer.domElement.addEventListener('pointerdown',()=>shootPlayer());
-function tick(now){requestAnimationFrame(tick);let dt=Math.min((now-last)/1000||0,.04);last=now;if(playing){
-let mx=(keys.d||keys.arrowright||held.right?1:0)-(keys.a||keys.arrowleft||held.left?1:0),mz=(keys.s||keys.arrowdown||held.down?1:0)-(keys.w||keys.arrowup||held.up?1:0);let v=new THREE.Vector3(mx,0,mz);if(v.length()>0){v.normalize();player.position.addScaledVector(v,5*dt);player.rotation.y=Math.atan2(v.x,v.z)}
-player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);player.position.z=THREE.MathUtils.clamp(player.position.z,-5,5);
-if(keys[' '])shootPlayer();
-for(const b of bots){let dir=new THREE.Vector3().subVectors(player.position,b.position).setY(0),dist=dir.length();if(dist>1.9){dir.normalize();b.position.addScaledVector(dir,1.5*dt);b.rotation.y=Math.atan2(dir.x,dir.z)}b.userData.shot-=dt;if(dist<8&&b.userData.shot<=0){shootBot(b);b.userData.shot=1.6+Math.random()*.8}}
-for(const arr of [shots,enemyShots])for(let i=arr.length-1;i>=0;i--){let s=arr[i];s.mesh.position.addScaledVector(s.dir,s.speed*dt);s.life-=dt;let hit=null;if(arr===shots){hit=bots.find(b=>b.position.distanceTo(s.mesh.position)<.85);if(hit){superCharge=Math.min(100,superCharge+12);hit.userData.hp--;if(hit.userData.hp<=0){scene.remove(hit);bots=bots.filter(b=>b!==hit);score++;superCharge=Math.min(100,superCharge+18);updateHud()}}}else if(s.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,1,0)))<.8){hp=Math.max(0,hp-12);updateHud();hit=player}
-if(hit||s.life<=0){scene.remove(s.mesh);arr.splice(i,1)}}
-if(hp<=0)endGame(false);else if(bots.length===0)endGame(true);
-}
-camera.position.x=player.position.x*.35;camera.position.z=player.position.z+13;camera.lookAt(player.position.x*.25,0,player.position.z);renderer.render(scene,camera)}
-requestAnimationFrame(tick);
-new ResizeObserver(()=>{let w=arena.clientWidth,h=arena.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}).observe(arena);
-updateHud();
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#17452b"><link rel="manifest" href="manifest.json"><title>Brawl Arena</title><style>
+*{box-sizing:border-box}body{margin:0;background:#173a29;color:white;font-family:system-ui;padding:10px}main{max-width:900px;margin:auto}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:25px;margin:4px}.tag{background:#f8d34e;color:#533d0c;padding:5px 10px;border-radius:20px;font-weight:900}.panel{background:#28583c;border:3px solid #4d8754;border-radius:14px;padding:9px;margin:8px 0}.fighters{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.fighter{background:#39734a;color:white;border:2px solid #62936b;border-radius:10px;padding:5px;font-weight:800}.fighter.active{border-color:#ffe36b;background:#97772b}.face{display:block;font-size:24px}.fighter small{font-size:11px}.stats{display:flex;justify-content:space-between;font-weight:900;font-size:13px}.stats b{color:#ffe16a}.bar{height:9px;background:#12311e;border-radius:8px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:#66e16d;width:100%}.arena{position:relative;border:4px solid #d3b45d;border-radius:12px;overflow:hidden;background:#70ad4d}.arena canvas{display:block;width:100%;height:auto;aspect-ratio:1.45;touch-action:none}.overlay{position:absolute;inset:0;background:#06170bbd;display:grid;place-items:center;text-align:center;padding:18px}.overlay.hidden{display:none}.dialog{background:#28583c;border:3px solid #f7d45d;border-radius:16px;padding:18px;max-width:330px}.dialog h2{margin:0}.dialog p{font-size:13px}.btn{background:#f8d34e;color:#49370e;border:0;border-radius:12px;padding:11px 18px;font-weight:1000}.controls{display:flex;justify-content:space-between;align-items:center;margin:10px 5px;gap:12px}.pad{width:130px;height:110px;position:relative;touch-action:none}.base{position:absolute;inset:3px 12px;width:104px;height:104px;border-radius:50%;background:#ffffff35;border:3px solid #ffffff70}.stick{position:absolute;left:40px;top:32px;width:48px;height:48px;border-radius:50%;background:#e1eadf;border:3px solid #55745b}.actions{display:flex;gap:9px}.action{width:76px;height:76px;border-radius:50%;border:4px solid #ffe2a0;background:#e85a43;color:white;font-weight:1000;font-size:12px;touch-action:none}.super{background:#8955d6;border-color:#e3caff}.action:disabled{opacity:.45;filter:grayscale(1)}.hint{text-align:center;font-size:12px;color:#d6ead3}@media(min-width:700px){.fighters{grid-template-columns:repeat(8,1fr)}.controls{max-width:450px;margin:10px auto}}
+</style></head><body><main><header><h1>⭐ BRAWL ARENA</h1><span class="tag">SHOWDOWN</span></header>
+<section class="panel"><b>ВЫБЕРИ БОЙЦА</b><div class="fighters" id="fighters"></div></section>
+<section class="panel"><div class="stats"><span>❤️ <b id="hp">100</b></span><span>🏆 <b id="kills">0</b></span><span>🤖 <b id="bots">5</b></span><span>⚡ <b id="cubes">0</b></span><span id="clock">2:00</span></div><div class="bar"><i id="health"></i></div><div class="bar"><i id="charge" style="width:0;background:#c28aff"></i></div></section>
+<div class="arena"><canvas id="game" width="900" height="620"></canvas><div class="overlay" id="overlay"><div class="dialog"><h2 id="title">СТОЛКНОВЕНИЕ</h2><p id="message">Собирай кубики усиления, прячься в кустах и победи всех ботов!</p><button class="btn" id="play">НАЧАТЬ БОЙ</button></div></div></div>
+<div class="controls"><div class="pad" id="pad"><div class="base"></div><div class="stick" id="stick"></div></div><div class="actions"><button class="action super" id="super" disabled>СУПЕР<br>0%</button><button class="action" id="attack">АТАКА</button></div></div><p class="hint">Двигай джойстик • «АТАКА» стреляет по ближайшему врагу • «СУПЕР» — мощный выстрел.</p></main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),cv=$('game'),c=cv.getContext('2d'),W=900,H=620;
+const heroes=[['Шелли','💜','#a96bd5'],['Кольт','🤠','#d94e53'],['Спайк','🌵','#65b95d'],['Леон','🦎','#47a68b'],['Джесси','🧢','#e68b42'],['Ворон','🐦','#617b9c'],['Булл','💪','#80502f'],['Нита','🐻','#c84e43']];
+let selected=0,p,bots=[],shots=[],boxes=[],bush=[],cubes=[],running=false,charge=0,kills=0,time=120,joy={x:0,y:0},keys={},held=false,lastShot=0;
+function menu(){let el=$('fighters');el.innerHTML='';heroes.forEach((h,i)=>{let b=document.createElement('button');b.className='fighter'+(i===selected?' active':'');b.innerHTML='<span class="face">'+h[1]+'</span><small>'+h[0]+'</small>';b.onclick=()=>{if(!running){selected=i;menu();draw()}};el.append(b)})}
+function reset(){p={x:450,y:310,r:22,hp:100,angle:0};bots=[];shots=[];cubes=[];kills=0;charge=0;time=120;boxes=[[160,130,110,55],[630,130,110,55],[330,250,70,110],[520,390,70,110],[145,445,120,55],[650,455,120,55],[405,75,90,42],[405,500,90,42]].map(a=>({x:a[0],y:a[1],w:a[2],h:a[3]}));bush=[[285,115],[560,170],[250,330],[600,330],[390,430],[740,285],[110,270],[780,520]].map(a=>({x:a[0],y:a[1],r:42}));[[90,90],[810,90],[100,530],[800,530],[450,555]].forEach((a,i)=>bots.push({x:a[0],y:a[1],r:20,hp:70,color:['#e65d51','#e8a83d','#6b8fd4','#b16bc7','#d86f8d'][i],speed:90+i*7,fire:1+Math.random()}));for(let i=0;i<3;i++)cubes.push({x:300+i*150,y:310+i%2*80})}
+function circ(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function box(x,y,w,h,col,r=7){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function drawChar(o,me){c.save();c.translate(o.x,o.y);c.rotate(o.angle||0);circ(2,11,o.r,'#17351b55');circ(0,0,o.r,me?heroes[selected][2]:o.color);circ(0,-3,o.r*.67,me?'#f5c9a2':'#edc39e');circ(-7,-6,3,'#1d2730');circ(7,-6,3,'#1d2730');box(-o.r*.8,-o.r, o.r*1.6,7,me?'#ffdc54':'#303030',4);c.restore();if(!me){box(o.x-19,o.y-o.r-12,38,5,'#432d2d',3);box(o.x-19,o.y-o.r-12,38*Math.max(0,o.hp/70),5,'#68e36d',3)}}
+function draw(){c.clearRect(0,0,W,H);c.fillStyle='#75b84e';c.fillRect(0,0,W,H);for(let y=0;y<H;y+=40)for(let x=0;x<W;x+=40){c.fillStyle=(x/40+y/40)%2?'#ffffff08':'#173d1708';c.fillRect(x,y,40,40)}c.strokeStyle='#4b873a';c.lineWidth=12;c.strokeRect(6,6,W-12,H-12);
+bush.forEach(b=>{circ(b.x,b.y,b.r,'#367d3e');for(let i=0;i<9;i++){let a=i*6.28/9;circ(b.x+Math.cos(a)*b.r*.55,b.y+Math.sin(a)*b.r*.55,17,'#4e9b48')}});
+boxes.forEach(w=>{box(w.x,w.y,w.w,w.h,'#9a673b');box(w.x+5,w.y+5,w.w-10,w.h-10,'#bd8a4b',5)});
+cubes.forEach(o=>{c.save();c.translate(o.x,o.y);c.rotate(.78);box(-10,-10,20,20,'#f6d14b',3);c.restore()});
+shots.forEach(s=>{circ(s.x,s.y,s.r,s.col);circ(s.x-2,s.y-2,2,'#fff')});bots.forEach(b=>drawChar(b,false));if(p)drawChar(p,true)}
+function d(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}function nearest(){return bots.reduce((a,b)=>!a||d(p,b)<d(p,a)?b:a,null)}
+function blocked(x,y){return boxes.some(w=>x>w.x-16&&x<w.x+w.w+16&&y>w.y-16&&y<w.y+w.h+16)}
+function shoot(big=false){if(!running)return;let t=nearest();if(!t)return;let now=performance.now();if(!big&&now-lastShot<400)return;if(big&&charge<100)return;if(big)charge=0;lastShot=now;let dx=t.x-p.x,dy=t.y-p.y,len=Math.hypot(dx,dy)||1;p.angle=Math.atan2(dy,dx);shots.push({x:p.x,y:p.y,vx:dx/len*(big?520:430),vy:dy/len*(big?520:430),r:big?11:7,damage:big?65:25,col:big?'#c78cff':'#ffe36b',life:1.5,enemy:false})}
+function finish(win){running=false;$('overlay').classList.remove('hidden');$('title').textContent=win?'ПОБЕДА!':'ПОРАЖЕНИЕ';$('message').textContent=win?'Все соперники побеждены!':'Бой окончен. Попробуй ещё раз.';$('play').textContent='ИГРАТЬ СНОВА'}
+function start(){reset();$('cubes').textContent='0';$('overlay').classList.add('hidden');running=true}
+function update(dt){if(!running)return;time-=dt;if(time<=0){finish(false);return}let mx=joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=joy.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}let nx=p.x+mx*220*dt,ny=p.y+my*220*dt;if(!blocked(nx,p.y))p.x=nx;if(!blocked(p.x,ny))p.y=ny;p.x=Math.max(25,Math.min(875,p.x));p.y=Math.max(25,Math.min(595,p.y));if(held)shoot();
+bots.forEach(b=>{let dx=p.x-b.x,dy=p.y-b.y,l=Math.hypot(dx,dy)||1;b.angle=Math.atan2(dy,dx);if(l>105){let x=b.x+dx/l*b.speed*dt,y=b.y+dy/l*b.speed*dt;if(!blocked(x,b.y))b.x=x;if(!blocked(b.x,y))b.y=y}b.fire-=dt;if(b.fire<=0&&l<440){shots.push({x:b.x,y:b.y,vx:dx/l*250,vy:dy/l*250,r:6,damage:9,col:'#ff7777',life:1.8,enemy:true});b.fire=1.5+Math.random()})});
+for(let i=shots.length-1;i>=0;i--){let s=shots[i];s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;let gone=s.life<=0||s.x<0||s.x>W||s.y<0||s.y>H||blocked(s.x,s.y);if(!gone&&!s.enemy){let t=bots.find(b=>d(s,b)<b.r+s.r);if(t){t.hp-=s.damage;charge=Math.min(100,charge+(s.damage>30?30:14));if(t.hp<=0){bots.splice(bots.indexOf(t),1);kills++;cubes.push({x:t.x,y:t.y})}gone=true}}else if(!gone&&s.enemy&&d(s,p)<p.r+s.r){p.hp-=s.damage;gone=true;if(p.hp<=0){p.hp=0;finish(false)}}if(gone)shots.splice(i,1)}
+for(let i=cubes.length-1;i>=0;i--)if(d(p,cubes[i])<35){cubes.splice(i,1);p.hp=Math.min(100,p.hp+8);$('cubes').textContent=+ $('cubes').textContent+1}if(!bots.length)finish(true);
+$('hp').textContent=Math.ceil(p.hp);$('kills').textContent=kills;$('bots').textContent=bots.length;$('health').style.width=p.hp+'%';$('charge').style.width=charge+'%';$('super').innerHTML='СУПЕР<br>'+Math.floor(charge)+'%';$('super').disabled=charge<100;$('clock').textContent=Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0')}
+$('play').onclick=start;$('attack').onpointerdown=e=>{e.preventDefault();held=true;shoot()};['pointerup','pointercancel','pointerleave'].forEach(ev=>$('attack').addEventListener(ev,()=>held=false));$('super').onclick=()=>shoot(true);
+let pad=$('pad'),stick=$('stick'),active=false;function move(e){let r=pad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.min(36,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy={x:Math.cos(a)*l/36,y:Math.sin(a)*l/36};stick.style.transform='translate('+joy.x*30+'px,'+joy.y*30+'px)'}pad.onpointerdown=e=>{active=true;pad.setPointerCapture(e.pointerId);move(e)};pad.onpointermove=e=>{if(active)move(e)};['pointerup','pointercancel'].forEach(ev=>pad.addEventListener(ev,()=>{active=false;joy={x:0,y:0};stick.style.transform=''}));onkeydown=e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')shoot()};onkeyup=e=>keys[e.key.toLowerCase()]=false;
+function loop(t){let dt=Math.min((t-(loop.last||t))/1000,.035);loop.last=t;update(dt);draw();requestAnimationFrame(loop)}menu();reset();requestAnimationFrame(loop);
+})();
 </script></body></html>
